@@ -6,7 +6,8 @@
 - **第三方直播列表更多、分类可细分**：虎牙 / 斗鱼 / 快手热门一次合并前 3 页，分类同样从 3 页起步；列表底部「加载更多」可继续追加后续页。斗鱼一级分类名与虎牙 bussType 分组不再被拍平，分类页改为一级 / 二级两行 chip。
 - **作者作品数量与分页口径明确**：作者页同时显示「账号共 N 条 / 已加载 X 条」，首屏与续页按作品 id 去重，滚动接近末尾自动续页；整页重复但游标仍前进时不再误判已加载完。`aweme/post` 请求参数与原版对齐（`locate_item_id` / `locate_query` / `cut_version` / `version_code` / `version_name`，`need_time_list` 仅首页为 1）。
 - **抖音直播连接加固**：换房 / 停止后旧 socket 的延迟回调不再污染新连接；签名失败纳入有界退避重试；连接建立后立即发首帧心跳；OkHttp 长连接关闭默认 ping 并对齐 10s 连接/写超时。新增 `LiveWebSocketClientTest` 锁定陈旧回调、首帧心跳与请求形状。
-- **门禁**：新增弹幕时间源、`userPosts` 请求形状与直播 WebSocket 生命周期回归测试；核心层 `test`、Android `unit` / `lint` / `build` 全部通过，`version` 仍为 0.3.14。
+- **新增 B 站作者频道页**：详情页作者行新增「进入频道 ›」，进入按应用已有 B 站登录态访问资料卡与投稿列表（`x/space/wbi/acc/info`、`x/space/wbi/arc/search`，WBI 签名 + Cookie），未登录时明确提示去登录，不按匿名页降级。界面分别显示账号投稿数与已加载条数，投稿滚动接近末尾自动续页；登录态变化会重新取数。
+- **门禁**：新增弹幕时间源、`userPosts` 请求形状、直播 WebSocket 生命周期与 B 站作者频道请求形状回归测试；核心层 `test`、Android `unit` / `lint` / `build` 全部通过，`version` 仍为 0.3.14。
 
 ## 0.3.14（待发布）
 
