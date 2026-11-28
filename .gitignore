@@ -25,6 +25,9 @@ keystore/
 *.iml
 *.hprof
 
+# 本地发布产物目录（各版本 APK，体积大且可由源码重建）
+/dist/
+
 # JVM 崩溃转储
 hs_err_pid*.log
 replay_pid*.log
