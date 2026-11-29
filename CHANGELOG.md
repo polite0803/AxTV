@@ -6,6 +6,7 @@
 - **修复平板横屏底部遮挡**：平板任务栏 / 手势导航栏浮在全屏内容之上盖住设置页最后一行；现在显式显示透明系统栏并为非沉浸页根布局加底部安全区，播放 / 直播沉浸页仍保持真全屏。
 - **新增「电视竖屏」UI 形态**：issue #1 两次点名的档位落地，方向与「手机竖屏」一致（`SCREEN_ORIENTATION_PORTRAIT`），但按电视观看距离独立排版；竖屏形态下设置页分组目录改为顶部横向标签行、内容单列占满整行（模拟器实测竖屏窗口仅约 304dp，纵向分组栏会把内容卡挤到不可见），主题预览在窄窗隐藏色板行避免文字竖排。枚举追加在末尾，老配置 ordinal 不变。
 - **第三方账号 WebView 登录实测（模拟器）**：虎牙 / 斗鱼 / 快手 / 小红书官网页在 WebView 内完整加载并记录 `page started/finished`；BACK 只关登录页、账号弹层保留；未登录时官网也下发游客 Cookie（虎牙 `guid` 等、小红书匿名也带 `web_session`），读取按登录 Cookie 名（`yyuid` / `dy_uid` / `userId` / `web_session`）判定，未检测到登录态不落库、不关弹层；含 `yyuid` 的粘贴保存判为登录态，退出登录可清除。斗鱼弹幕 8503 端口 TCP 可达但注册包零响应（8501/8502 仍拒），结论入 `docs/probe/0.3.18-douyu-danmaku-8503-probe.md`。
+- **Cookie 注入链路回归**：斗鱼 / 快手 / 小红书 API 补上与虎牙同形的 `cookieStoreInjectsCookieHeader` 测试——带登录态的 CookieStore 必须原样注入 `Cookie` 请求头，锁定「WebView 登录保存 → 平台 API」的完整链路。
 - **门禁**：核心层 `test`、Android `unit` / `lint` / `build`、`check-version` 全部通过；模拟器实测 TV 横屏与电视竖屏两档，电视盒子真机待复验。
 
 ## 0.3.17
