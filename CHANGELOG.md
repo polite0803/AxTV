@@ -1,5 +1,12 @@
 # AxTV 更新日志
 
+## 0.3.21
+
+- **新增快手弹幕（issue #4 第 3 点）**：快手网页弹幕是 protobuf over WebSocket，地址/token 由房间接口下发且依赖登录态 Cookie（游客态页面根本不初始化直播数据，0 条 WS），纯协议复刻不可行。按斗鱼同款 WebView 桥方案：隐藏 WebView（1×1 挂 decorView）加载快手房间页，hook 页面 WebSocket 把二进制帧按 base64 回传，核心层 `KuaishouDanmakuDecoder`（最小 protobuf reader + GZIP 分支，纯 JVM）解析出弹幕正文，滚动飘屏与列表双样式共用原渲染链路。Cookie 从登录 WebView／`kuaishou_auth` CookieStore 注入两域；未登录页面无帧时 15 秒 watchdog + reload 一次兜底，仍无帧显示「暂不可用」，引导去第三方账号登录。未登录时不可用属上游限制（侦察结论见 `docs/probe/0.3.19-kuaishou-danmaku-probe.md`）。
+- **B 站分区页扩容（issue #4 第 4 点）**：分区此前只用 ranking/v2 榜单快照（每区 ~95 条且无分页参数），翻到末尾只能「回到开头」重看旧内容。现在首页仍用快照切片（首屏快），下移翻完快照后自动续接 wbi `search/type`（分区名作 keyword + `tids` 分区过滤 + `order=pubdate` + `page` 真翻页），「进入频道」可持续加载最新投稿。探测确认 `dynamic/region` 已下线（-404）、`newlist` 的 pn 被 CDN 缓存忽略（结论见 `docs/probe/0.3.20-bili-region-dynamic-probe.md`）；同时修复协程取消被误报「刷新失败」的问题。
+- **快手直播分类（探测结论）**：分类广场 SSR 只有 8 个分类名（热门/网游/单机/手游/棋牌/娱乐/综合/文化），匿名页面显示「页面失联」，0 graphql / 0 WS——无房间列表接口，与小红书同属结构性边界，不做空壳分类 tab（结论见 `docs/probe/0.3.21-kuaishou-category-probe.md`）。
+- **门禁**：核心层 `test`（快手解析器 12 例：普通帧/GZIP/base64/非推送帧/进房 ACK/类型标志；B 站分区扩容 2 例：tids 过滤翻页/空关键词兜底）、Android `unit` / `lint` / `build` 全过；模拟器实测 B 站分区（游戏/单机游戏）连续下滚 500 键持续加载新投稿、无崩溃；快手弹幕受登录态限制，需真机登录实测。
+
 ## 0.3.20
 
 - **修复平板 / 触屏设备沉浸页交互锁死（issue #4 第 6、7 点）**：播放页与直播间的控制层（顶栏 / 底部按钮）此前只能靠遥控器按键唤醒，4~5 秒自动隐藏后在平板上永久不可达——弹幕列表开关、提示语、播放菜单（清晰度 / 倍速等设置）全部呼不出。现在画面层新增触屏手势：**单击**切换控制层显隐（与遥控「确认」同义），**双击**直播间切换弹幕样式（滚动 ↔ 列表，与设置项同源）、点播页切换弹幕开关。TV 端无触摸事件，行为不变。
