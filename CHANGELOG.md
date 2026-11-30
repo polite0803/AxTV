@@ -1,5 +1,13 @@
 # AxTV 更新日志
 
+## 0.3.25
+
+- **B 站匿名 DASH 兜底（issue #6 建议 2c）**：匿名取流此前只试 MP4（`fnval=1`），部分只有 DASH 轨的稿件直接报「没有可播放的清晰度」。现在 MP4 无可用轨道时回退匿名 `fnval=16`，把服务端**实际返回的** 480P / 360P 轨放进菜单；`accept_quality` 里宣称的 1080P 高码率 / 1080P 高清因没有对应轨道不会显示，解码能力过滤仍走 `BiliQualityPolicy`。新增 3 例 JVM 单测（MP4 优先 / DASH 兜底 / 两者皆空报错）。
+- **B 站作者频道维持登录门槛（issue #6 建议 2b）**：带匿名 `buvid3` + WBI 签名复测 `x/space/wbi/acc/info` 与 `arc/search` 仍返回 `-352` 风控，因此不把风控误判成「平台要求登录」而放开入口；探测结论与证据边界见 `docs/probe/0.3.24-bili-anonymous-space-probe.md`。
+- **斗鱼弹幕 hook 加固（issue #6 建议 1b）**：注入时机从 `onPageStarted` / `onPageFinished` 扩到 `onPageCommitVisible`（minSdk 26），并通过桥回传 `hook_ready` / `ws_seen` / `first_frame_seen`，让「hook 没赶上页面 WS」与「端点换了」在 0.3.24 的诊断日志里可区分；不再用 URL 含 `danmuproxy` 门控监听器，改为按帧内容 `type@=` 判定通道；老 WebView 缺 `Blob.text()` 时走 `FileReader` 兜底，避免丢帧。
+- **虎牙重连 UA（issue #6 建议 1a）**：首次连接尊重用户的「客户端身份分支」设置；20s 无弹幕后的那次重连改用固定桌面 UA，避免把抖音身份分支误判为虎牙握手失败。两次的注册 / 推送 / 聊天计数都能在同一份诊断日志里对照。
+- **门禁**：核心层 `test`、Android `unit`（新增 `BiliPlayInfoFallbackTest` 3 例）/ `lint` / `build` / `version` 全过。虎牙 / 斗鱼真机根因仍需按 `docs/probe/0.3.24-thirdparty-danmaku-tv-probe.md` 取证，本版不宣称电视盒子 / 平板已修复。
+
 ## 0.3.24
 
 - **虎牙 / 斗鱼弹幕状态不再撒谎（issue #6 建议 1a/1b）**：此前虎牙发完注册包就报「已连接」、斗鱼收到 `loginres` 就报「已连接」，但两者都可能一条聊天都没有；斗鱼 15s 无帧 reload 一次后只写 logcat，电视上看不到任何原因。现在统一新增 `WAITING`（通道就绪·等首条弹幕）与 `NO_DATA`（一定时间内无聊天）两态：虎牙 20s 零 chat 自动重连一次，仍失败转 `NO_DATA`；斗鱼 watchdog 改判「无 chat 帧」，reload 后仍无数据显示 `NO_DATA`。列表浮层给出可点「重试弹幕」入口，滚动样式仍沿用同一条订阅。
