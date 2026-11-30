@@ -1,5 +1,15 @@
 # AxTV 更新日志
 
+## 0.3.24
+
+- **虎牙 / 斗鱼弹幕状态不再撒谎（issue #6 建议 1a/1b）**：此前虎牙发完注册包就报「已连接」、斗鱼收到 `loginres` 就报「已连接」，但两者都可能一条聊天都没有；斗鱼 15s 无帧 reload 一次后只写 logcat，电视上看不到任何原因。现在统一新增 `WAITING`（通道就绪·等首条弹幕）与 `NO_DATA`（一定时间内无聊天）两态：虎牙 20s 零 chat 自动重连一次，仍失败转 `NO_DATA`；斗鱼 watchdog 改判「无 chat 帧」，reload 后仍无数据显示 `NO_DATA`。列表浮层给出可点「重试弹幕」入口，滚动样式仍沿用同一条订阅。
+- **新增弹幕诊断日志（issue #6 取证通道）**：统一标签 `AxTV_DANMAKU_DIAG`，记录平台 / 房间号 / 阶段（`start / ws_ready / register / push / chat / first_chat / no_data / give_up` 及斗鱼 `ws_*_seen / loginres`）与计数，同时落盘 `files/diag/danmaku.log`。设置 → 关于新增「弹幕诊断日志」，无 adb 的电视盒子可直接查看、刷新、清空；只记阶段与计数，不记 Cookie / 弹幕正文。
+- **直播断流自动救急（issue #6 建议 1c）**：直播间此前只在 `playerError` 时切候选，首帧后长时间 `buffering` 会一直卡到直播结束。现在复用 IPTV 的两段式看门狗：缓冲 6s 跳直播边缘，12s 切下一候选，候选耗尽重取一次房间流（直链有时效），仍失败才出错误卡片；日志标签 `AxTV_LIVE`。
+- **斗鱼轮播 / 回放不再误报未开播（issue #6 建议 1d）**：`videoLoop == 1` 从「房间未开播或已下播」拆出独立文案「轮播 / 回放中，暂不可观看」。只改文案，未宣称支持回放取流。
+- **精选可播过滤统一 + 数量可解释（issue #6 建议 2a）**：原生路径此前只认 `play_addr`，而 module/feed 条目常只有 `bit_rate` / `play_addr.uri`，项目自己的 WebView 兜底路径已注明「实测 20→0」；现在两条路径共用 `DataModels.filterPlayableFeedAwemes`（接受 bit_rate 与播放接口兜底），列表上直接显示「接口返回 N / 可展示 M / 已加载 K」及过滤原因计数，不再把应用过滤误认为平台限制。
+- **B 站匿名能力只做探测，未放开门槛（issue #6 建议 2b/2c）**：裸请求 `x/space/wbi/acc/info` 返回 `-352` 风控、`x/space/acc/info` 返回 `-401` 验证码，均非 App 实际带的访客 `buvid3` + WBI 签名结果，因此 0.3.24 保留登录门槛；探测记录见 `docs/probe/0.3.24-bili-anonymous-space-probe.md`，弹幕取证模板见 `docs/probe/0.3.24-thirdparty-danmaku-tv-probe.md`。虎牙 / 斗鱼协议加固留到 0.3.25，按真机日志决定。
+- **门禁**：核心层 `test`（新增精选过滤口径 4 例、虎牙 register/push/chat 阶段 1 例）、Android `unit`（设置规格与映射计数同步到 73 主项）/ `lint` / `build` / `version` 全过；电视盒子与平板真机尚未取证，不宣称 issue #6 已修复。
+
 ## 0.3.23
 
 - **全平台「换一批」按钮（issue #5 第 4a 点）**：此前只有 B 站首页有真按钮，其他页面靠再点标签（抖音/精选）或「刷新」按钮（直播/IPTV），影视 CMS 等页面完全没有入口。现在六个列表页（B 站 / 抖音首页 / 精选 / 直播 / IPTV / 影视）标题栏统一提供「换一批」按钮，共用 `BatchRefreshButton` 外观与焦点口径；点击复用各页**现有**换批逻辑（B 站游标、抖音 refresh_index、精选 `FeaturedRepository.refresh`、直播/IPTV 重新联网、影视重取首屏），不新增 repository 状态机、不清缓存。搜索结果/详情/合集等无「批」语义的页面不加。
