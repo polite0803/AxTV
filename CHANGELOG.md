@@ -1,5 +1,11 @@
 # AxTV 更新日志
 
+## 0.3.22
+
+- **修复电视竖屏「超大」档位文字被对半切开（issue #5 第 2 点）**：0.3.18 已把竖屏设置页改单栏 + 顶部标签行，但设置行内部仍无宽度约束——左侧长说明与右侧「‹  超大  ›」争抢宽度，叠加 app_font_scale 最高 1.5 倍后在 CJK 边界折成两行。现在 `RowLabel` 占剩余空间且说明限两行省略，右侧档位/滑杆值固定单行不折行；横屏空间充足时观感不变，提示语数据源不回退。
+- **补平板触屏左右滑动 seek（issue #5 第 4b 点）**：此前平板沉浸页只能靠遥控器左右键调进度，触屏只有单击显隐控制层、双击切弹幕（0.3.20）。现在画面层新增水平拖动按视频时长比例 seek，拖动时拉出进度条、抬手生效；换算抽成纯函数并加 JVM 单测。遥控器 seek 语义与单击/双击手势均不变。进度条 / 纯净暂停开关此前已存在（`player_progress_bar` / `clean_pause`，默认关），全部点播页复用。
+- **门禁**：核心层 `test`、Android `unit`（新增 `TouchSeekTest` 4 例）/ `lint` / `build` 全过；电视竖屏折行与平板滑动 seek 为视觉/手势改动，需模拟器与真机人工复验（本仓库无 Compose UI 自动化测试目录）。
+
 ## 0.3.21
 
 - **新增快手弹幕（issue #4 第 3 点）**：快手网页弹幕是 protobuf over WebSocket，地址/token 由房间接口下发且依赖登录态 Cookie（游客态页面根本不初始化直播数据，0 条 WS），纯协议复刻不可行。按斗鱼同款 WebView 桥方案：隐藏 WebView（1×1 挂 decorView）加载快手房间页，hook 页面 WebSocket 把二进制帧按 base64 回传，核心层 `KuaishouDanmakuDecoder`（最小 protobuf reader + GZIP 分支，纯 JVM）解析出弹幕正文，滚动飘屏与列表双样式共用原渲染链路。Cookie 从登录 WebView／`kuaishou_auth` CookieStore 注入两域；未登录页面无帧时 15 秒 watchdog + reload 一次兜底，仍无帧显示「暂不可用」，引导去第三方账号登录。未登录时不可用属上游限制（侦察结论见 `docs/probe/0.3.19-kuaishou-danmaku-probe.md`）。
