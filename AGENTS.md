@@ -58,3 +58,16 @@ WorkBuddy 个人版 5.9.3 没有 remote 工作区能力，也不需要：它只�
 （`alwaysApply: true`）强制所有构建 / 测试 / adb / git 经 `ssh -o BatchMode=yes wsl ...`
 落到 ext4。**这不是放宽规则**：上面规则 1 / 2 / 6 完全不变，编译绝不在 SMB 上跑。
 此时 IDE 终端 `pwd` 是 `Z:\...` 属正常，**不要**用上面的判据要求重开为 remote 工作区。
+
+<!-- obsidian-kb:start -->
+## Obsidian 知识库引用
+
+本仓库的项目文档镜像在 Obsidian vault 里，通过 **Obsidian MCP 连接器**（`seekstone`，
+配置名 `obsidian`）访问，不需要 Obsidian 应用在运行。若当前会话没有加载该连接器，
+下面的路径只在 vault 内部有意义 —— 按本文件其余条款工作即可。
+
+- [[02 项目/项目工作区/AxTV-5b7e13d9/00 AGENTS]]
+- [[02 项目/项目工作区/AxTV-5b7e13d9/01 Docs]]
+- [[00 索引/项目工作区]]
+
+<!-- obsidian-kb:end -->
