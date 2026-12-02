@@ -1,5 +1,23 @@
 # AxTV 更新日志
 
+## 0.3.28
+
+- **平板触屏可调「‹ 值 ›」控件（issue #8 第 1 点）**：设置页所有 enum / slider 行的触摸路径此前只有「点一下 = 加一档」一条残腿——没有减法入口，「‹ ›」只是文本字符且窄屏下会被裁切。现在把「‹ 值 ›」拆成三个节点：点「‹」减一档、点「›」加一档（各带 44dp 最小触摸目标），slider 行另支持水平拖动（每 20dp 一档，按各自行步进换算）；遥控器路径完全不变（行仍是单个焦点节点，←/→ 仍走 handleHorizontal）。同时弹幕样式配置改为订阅写入计数：设置里改字号/速度后返回仍在播放中的页面立即生效，不再要退出重进。
+- **斗鱼「一直连接中」根因修复（issue #8 3a①）**：斗鱼弹幕看门狗此前把「武装」做成一次性布尔——reload 分支再调 scheduleWatchdog() 被短路，reload 后既不会二次 reload 也不会 give_up，状态机永远停在 WAITING（「等待首条弹幕」），NO_DATA 不产生、自动换台永不触发。现在判定抽成纯 JVM 状态机 DouyuWatchdogPolicy（5 例单测覆盖 maxReloads 0/1/2/5 链条），调度改成虎牙同款「先 removeCallbacks 再 postDelayed」——每次超时都会重新武装。
+- **「已自动换到下一个直播间」终于可见（issue #8 3a②）**：这句提示此前写在即将被 replaceTop 销毁的页面上，用户从未看到过。现在换台原因经导航层绕回新页面顶部渲染 6 秒；手动 ↑/↓ 换房不弹提示。
+- **弹幕面板遥控器可达（issue #8 3a③）**：列表样式弹幕面板打开时，画面层 onPreviewKeyEvent 不再抢方向键（滚动样式不受影响），遥控器可在「刷新 / 收起 / 重试弹幕」间移动焦点；BACK 先关面板再退房；面板三个按钮补 44dp 触摸目标。
+- **网络级失败不再整列表连跳（issue #8 3b）**：「失败自动换台」此前只看弹幕终态一个信号，海外网络下弹幕服务器全连不上会一圈跳完整个队列。现在新增 DanmakuFailureClassifier（纯 JVM，4 例单测）：ConnectException / UnknownHost / 超时这类环境级失败传入 LiveAutoSwitchPolicy 后一律不换台（与 0.3.27 点播侧 environmentLevel 同构），弹幕面板文案改说「当前网络无法连接弹幕服务器」；HTTP 4xx/5xx 仍按单房间失败处理。虎牙 / 斗鱼 / 抖音三条链路都接了环境级判定。
+- **抖音弹幕补诊断埋点（issue #8 3c）**：LiveDanmakuFeed 此前零 DanmakuDiag 调用——抖音无弹幕时日志一行证据都没有。现在按虎牙口径补齐 `start / ws_ready / first_chat / reconnect / error(env=…)` 各阶段；海外用户回报问题时有「连不上」还是「连上了没数据」可对照。
+- **取流失败文案不再猜开播状态（issue #8 3b）**：「该房间没有返回可用推流地址（可能未开播）」在海外网络下实际是取流失败被说成未开播。三处（抖音房间页 / 斗鱼 / 快手核心层）统一改为中性表述「该房间暂时无法加载推流地址，可稍后重试或手动换台」。
+- **诊断日志开关与导出（issue #8 4a/4b）**：设置 → 关于新增「诊断日志落盘」开关（默认开；关闭后 DanmakuDiag 与 FreezeWatchdog 停止写 files/diag/*.log，logcat 不受影响）。两个日志弹窗新增「导出」：落到应用私有外部 Download 目录（axtv-<kind>-<时间戳>.txt，TV 免权限），导出内容逐行过 DiagRedactor（纯 JVM，6 例单测）——掩 uid / IPv4 / 直链 URL / 设备型号，与手机面板导出 logcat 的既有 Cookie/token 规则合并。落盘文件保持原样（本机私有目录），只在导出这一刻脱敏。
+- **修掉 KEEP_LOG_BYTES 误写（既有缺陷）**：FreezeWatchdog 的截断保留量误写成 256 字节（意图 256KB），超限后卡死上下文几乎全丢，与「每写一次 fsync」的设计自述矛盾。修正为 256KB 后超限保留最近 256KB。
+- **诊断日志补墙上时钟**：danmaku.log 每行此前只有 t=（开机毫秒），用户回报「几点几分出的错」无法对齐；每行新增 ts=HH:mm:ss（与 freeze.log 同口径），t= 保留兼容既有解析。
+- **live_stall_tolerance 挪进「直播」分组**：它管直播画面断流、danmaku_reconnect_* 管弹幕重连，语义同族此前分处两屏；顺带在分组内与 live_resolution_header 同屏呈现。
+- **本版不做**：不按 status==2 逐房探测过滤直播列表（加剧风控暴露面）；不动登录墙与风控；不给 Logcat 散落直调加统一 logger；不做 SAF；精选数量与收藏/历史未登录限制按 issue #8 用户原话「先放下」。
+- **门禁**：核心层 `test`（新增 DouyuWatchdogPolicy 5 例）、Android `unit`（新增 DouyuWatchdogPolicyTest 5 例、DanmakuFailureClassifierTest 4 例、DiagRedactorTest 6 例、LiveAutoSwitchPolicy 环境级 2 例；设置规格计数同步到 98 项）/ `lint` / `build` 全过。触摸加减、拖动、弹幕面板焦点、导出文件需平板模拟器人工复验（本仓库无 Compose UI 自动化测试）。
+
+## 0.3.27
+
 ## 0.3.27
 
 - **播放失败不再退化成「出了点小问题」（issue #7 建议 3c 收尾）**：0.3.26 已让 B 站**取流**阶段失败可见，但**拿到直链后的拉流失败**仍走兜底文案 —— media3 的 `PlaybackException.message` 只是 `"Source error"` 这类英文摘要，真实原因（`ConnectException` / HTTP 403 / 直链过期）都在错误码与 cause 链里，只对 message 做字符串匹配必然命中不了。现在核心层新增 `PlaybackErrorKind`（纯 Java，不依赖 media3，按数值常量映射 1000–7001 与负码段，HTTP 状态按 `InvalidResponseCodeException.responseCode` 反射提取），错误卡片按「数据源已分类文案 → 播放列表为空 → 解码失败 → 错误码分类 → 旧字符串匹配 → 泛化兜底」六级优先级取文案。断网时显示「B站播放：网络似乎不太顺畅，没能把这条视频加载出来。可以检查一下网络，或者稍后再试。」，不再是无信息量的兜底句。
