@@ -1,5 +1,14 @@
 # AxTV 更新日志
 
+## 0.3.31
+
+- **虎牙连上但零弹幕无限重连（issue #13 P0）**：新增 `HuyaRetryPolicy`（纯 JVM）与双预算机制，连接阶段与「连上零 chat」两条预算分离，`onConnected()` 只回满前者，首条 chat 才回满后者；`re_register` 只发一次，修复同一连接重复重发；`HuyaDanmakuFeed` 增加 `noChatPhase` 计数，`give_up` 诊断带 `connectTries / noChatTries`。
+- **看门狗三分类（issue #13 P0）**：新增 `FreezeClassifier`（纯 JVM）区分 `STALL / FROZEN / SLEEP / WATCHDOG_LAG`，结合 `elapsedRealtime` / `uptimeMillis` 与栈帧识别 `cause=system_display / io_or_lock / app`；不再把整进程冻结误报为「主线程恢复」。
+- **抖音平台级熔断与诊断（issue #13 P1）**：新增 `ProtocolException@2xx` 首次即写入 `trippedKeys` 与 180s 窗口清理；`LiveAutoSwitchPolicy` 中 `ProtocolException@2xx` 一次即熔断；`DanmakuFailureClassifier.platformSignature()` 抽出特征串；LiveDanmakuFeed 错误行补 `msg=/ws_http=/close=/frames=`；双看门狗预算独立不叠加。
+- **斗鱼双看门狗协调与诊断（issue #13 P1）**：`DouyuWatchdogCoordinator` 两条看门狗预算独立记账 + `tryClaimTerminal()` 终态闸门；hook 新增 `wsMessages / typeFrames / binaryFrames / decodedChats / wsOpen / wsClose` 计数，每 20 个 type 帧或 give_up 时落 `hook_stats`；`page_failed` 行补 `offline=` 与 `env=`。
+- **换台策略收口与日志聚合（issue #13 P2）**：加载失败统一走策略，删除 `SwitchReason.STALL`；虎牙 `onDiagnostic` 改为「首帧 + 每 20 帧一行」聚合，带 `count` 与 `interval_ms`；`freeze.log` 冻结/休眠/延迟行追加 `elapsed=<区间> uptime=<同左>`；快手头部标注已知差异：未接 `onFailureSignature`，暂无失败样本，不参与平台熔断。
+- **门禁**：核心层 `test`、Android `unit`（新增固定弹幕 4 例、平台熔断 4 例；设置规格 91 控件 / 15 弹幕项、配置键 115 个）、`lint`、`build` 全过。
+
 ## 0.3.30
 
 - **触屏提示语排版统一（issue #12 1）**：设置页「‹ 值 ›」的左右箭头此前是固定 44dp 触摸目标内的左对齐文本，触屏上字形偏左、与中间值错位；现在箭头在触摸框内水平居中。静态行的行说明与动态单选行的说明统一为 11sp + 15sp 行高 + 4dp 上边距，不再一处贴得更紧、一处更松。
