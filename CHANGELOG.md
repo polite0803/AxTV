@@ -1,5 +1,12 @@
 # AxTV 更新日志
 
+## 0.3.32
+
+- **设置「‹ 值 ›」档位文字上下居中（issue #13 第 2 轮 1）**：0.3.30 只加了 `textAlign`（水平居中），把 44×44dp 触摸框直接挂在 `Text` 上——固定尺寸框内的文字默认顶部对齐，导致 ‹/› 字形上下偏上、与中间值错位。现改为 `Box(contentAlignment = Center)` 包裹字形，水平 + 垂直都居中，三个元素（‹ / 值 / ›）落到同一条垂直中线。
+- **斗鱼「连接中」诊断补帧计数（issue #13 第 2 轮 2）**：`no_data` 每次超时即落 `hook_stats`（`wsMessages / typeFrames / binaryFrames / decodedChats / wsOpen / wsClose`），不再只到 `give_up` 才 dump。首轮超时即可区分「WS 零消息」与「有消息但没有 type@ 帧」。
+- **门禁**：核心层 `test`、Android `unit`、`lint`、`build` 全过（`check-version: OK (0.3.32)`）。
+- **仍待真机/模拟器复验**：设置页「‹ 值 ›」观感、斗鱼在断网/正常网络下 `no_data` 是否带上 `typeFrames`。虎牙双预算已在前轮日志确认生效（`maxRetries` 轮后停、不再无限 `ws_ready`），斗鱼/抖音海外网络下「连不上」属服务端/网络可达性，未做弹幕协议改动（按用户意见继续放下）。
+
 ## 0.3.31
 
 - **虎牙连上但零弹幕无限重连（issue #13 P0）**：新增 `HuyaRetryPolicy`（纯 JVM）与双预算机制，连接阶段与「连上零 chat」两条预算分离，`onConnected()` 只回满前者，首条 chat 才回满后者；`re_register` 只发一次，修复同一连接重复重发；`HuyaDanmakuFeed` 增加 `noChatPhase` 计数，`give_up` 诊断带 `connectTries / noChatTries`。
@@ -480,7 +487,7 @@
   - 新增纯 JVM 测试 `CmsClientTest` / `CmsChannelTest` / `CmsFilterTest` / `CmsSortTest`
     （协议解析、分类树扇出、筛选互斥、排序缺数据沉底）。
 - **崩溃报告可导出 / 分享** 与 **点播画面缩放可选** 两项保留自 0.2.1 的开发线（此前未单独发布）。
-- **签名密钥变更**（2026-11-08）：发布改用新密钥，不同签名的包无法被应���内更新接受。
+- **签名密钥变更**（2026-11-08）：发布改用新密钥，不同签名的包无法被应用内更新接受。
 
 ## 0.2.1
 
