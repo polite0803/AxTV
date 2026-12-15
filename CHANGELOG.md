@@ -1,5 +1,14 @@
 # AxTV 更新日志
 
+## 0.3.33
+
+- **抖音弹幕 WS 协议对齐（issue #14 第 1 轮）**：对照反编译原版逐字修正三处偏差——(1) WS 请求头与签名入参固定为原版 QQBrowser UA（原先跟随 HTTP 侧客户端身份分支，与签名 UA 不一致时网关回 HTTP 200 拒绝升级）；补 `Origin: https://live.douyin.com` 头。(2) query 补回原版字段 `browser_version`（UA 去掉 "Mozilla/" 前缀的整条尾巴）、`browser_online=true`、`tz_name=Asia/Shanghai`、`heartbeatDuration=10`。(3) 恢复原版主备域名切换：主连接 `webcast3-ws-web-lq` 打开前失败立即切 `webcast5-ws-web-lf`（不消耗重连预算），备线也失败才走退避重连。
+- **握手失败取证**：`OkHttpWebSocket.onFailure` 现按原版 `peekBody(512)` 读取握手响应体；诊断 error 行新增 `resp=respMsg/headerCount/server/contentType/body` 与 `sign=`（签名长度+首尾摘要）字段。若仍被拒绝，日志将直接带出服务端拒绝原因原文，不再只有异常类名。
+- **熔断假阳性修复**：备线切换改用独立 `opened` 标志判定（原先 `attempt==0` 会被 onOpen/onFrame 归零，打开后掉线误触免费切备线）；虎牙/斗鱼/抖音连接恢复（握手成功 / loginres）时清除页面残留的平台失败特征，避免「备线可用的冷清房间」被误计入平台熔断。
+- **脱敏补全**：`DiagRedactor` 新增 `wss://` URL、`signature=`、`user_unique_id=` 三类规则，取证行先脱敏再截断。
+- **门禁**：核心层 `test`（875 例，新增备线切换/签名 UA/响应体透传/打开后失败 4 例回归）、Android `unit`（304 例，新增脱敏 2 例）、`lint`、`build` 全过（`check-version: OK (0.3.33)`）。
+- **仍待真机复验**：抖音直播间是否从「HTTP 200 拒绝」转为 `ws_ready → first_chat`；若仍被拒，`resp=` 字段将给出下一层原因（签名校验 / IP 风控 / 身份不一致）。虎牙（register 后零 push）与斗鱼（hook 后无 chat 帧）仍按上轮诊断待取证。
+
 ## 0.3.32
 
 - **设置「‹ 值 ›」档位文字上下居中（issue #13 第 2 轮 1）**：0.3.30 只加了 `textAlign`（水平居中），把 44×44dp 触摸框直接挂在 `Text` 上——固定尺寸框内的文字默认顶部对齐，导致 ‹/› 字形上下偏上、与中间值错位。现改为 `Box(contentAlignment = Center)` 包裹字形，水平 + 垂直都居中，三个元素（‹ / 值 / ›）落到同一条垂直中线。
