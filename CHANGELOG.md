@@ -1,5 +1,12 @@
 # AxTV 更新日志
 
+## 0.3.34
+
+- **抖音直播关注列表不刷新（issue #14 新回复）**：关注 Tab 原来在会话内永久复用缓存，进房返回或重新进入页面都不会重新拉取「正在直播的主播」。现改为关注 Tab 每次进入页面都重新联网，其它 Tab 仍沿用「换一批」才重拉的语义。
+- **关注直播请求场景对齐**：关注 Tab 传空 `scene`，而原版入口（反编译 `kq5.m8025Q`）固定传 `aweme_pc_follow_top`（桌面小组件已用该值）。现统一为原版场景值，避免服务端按未指定场景返回空列表。
+- **搜索直播点击「无可观看内容」（issue #14 新回复）**：直播结果卡片原来用 `aweme_id` 走作品详情页，但进房实际需要 `room_id` / `web_rid`。现按原版 `n11.m8046j` 口径从 `rawdata` 解出房间引用（room_id → id_str → enter_room_id → web_rid 回退），点击改接 `NavRoutes.liveRoom(roomId, webRid)`；`rawdata` 缺失/损坏的条目不再产出不可点的卡片。
+- **门禁**：核心层 `test`（876 例，新增关注直播请求形态回归）、Android `unit`（308 例，新增 rawdata 映射 2 例）、`lint`、`build` 全过（`check-version: OK (0.3.34)`）。
+
 ## 0.3.33
 
 - **抖音弹幕 WS 协议对齐（issue #14 第 1 轮）**：对照反编译原版逐字修正三处偏差——(1) WS 请求头与签名入参固定为原版 QQBrowser UA（原先跟随 HTTP 侧客户端身份分支，与签名 UA 不一致时网关回 HTTP 200 拒绝升级）；补 `Origin: https://live.douyin.com` 头。(2) query 补回原版字段 `browser_version`（UA 去掉 "Mozilla/" 前缀的整条尾巴）、`browser_online=true`、`tz_name=Asia/Shanghai`、`heartbeatDuration=10`。(3) 恢复原版主备域名切换：主连接 `webcast3-ws-web-lq` 打开前失败立即切 `webcast5-ws-web-lf`（不消耗重连预算），备线也失败才走退避重连。
