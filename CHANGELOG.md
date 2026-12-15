@@ -1,5 +1,13 @@
 # AxTV 更新日志
 
+## 0.3.35
+
+- **抖音直播弹幕「报错」（issue #15 第 1 步）**：网关在身份阶段直接拒绝升级（HTTP 200 空响应体），根因是匿名用户缺 ttwid 时旧实现裸连、完全不发 Cookie 头。现复刻原版引导链（`sz0.fetchLiveTtwid` → `b11.prepareDanmakuArgs` → 恒发 Cookie）：连接前由核心层 `LiveCookieBootstrap` 依次查已有 Cookie → `douyin_auth` 持久化 → `GET https://live.douyin.com` 取 `Set-Cookie`（QQBrowser UA，与 WS 同款），合并只补缺失字段、不覆盖登录身份；取到的 ttwid 回写 `douyin_auth` 供后续复用（不走 `Settings.setCookie`，避免为匿名身份创建伪账号）。新增 `ttwid` 诊断行（来源/字段名/首页计数）与 `cookie_keys=`，失败时仍按原 Cookie 尝试连接。
+- **诊断脱敏误伤修复（issue #15 第 0 步）**：`DiagRedactor` 旧实现按子串匹配，把 start 行的 `has_cookie=true/false` 一并掩成 `[REDACTED]`，连续几轮取证都看不出 Cookie 有无。现字段名整词匹配（左侧非单词字符），布尔原样保留，真正的 `cookie=` 值仍掩掉。
+- **斗鱼弹幕「连接中」（issue #15 第 3 步）**：全新 WebView 无 `dy_did` 时页面自发的 GS loginreq 被新网关静默丢弃（`wsMessages=0`、BS 通道从不建立），与 0.3.18 纯协议探针结论一致。现 `CookieSetup` 在 `loadUrl` 前预置持久化随机 32 位 hex 的 `dy_did`/`did` pair（仅缺失时补，已有绝不覆盖），并记 `did` 诊断行（只记来源与长度）。`DiagRedactor` 同步新增 `dy_did`/`did` 脱敏。
+- **门禁**：核心层 `test`（883 例，新增 `LiveCookieBootstrap` 7 例：已有/API Store/首页成功/首页失败/抛 IOException/fill-missing/往返）、Android `unit`（311 例，新增脱敏 3 例）、`lint`、`build` 全过（`check-version: OK (0.3.35)`）。
+- **仍待真机复验**：抖音是否由 `err … 200` 转为 `ws_ready → first_chat`（看新 `ttwid src=` 行）；斗鱼是否由 GS-only 转为出现 BS 帧（看 `did source=` 与 `hook_stats`）。虎牙「碰运气」未改代码：push 帧能到但零 chat，更像节点级随机，先用 playwright 抓真实网页端 WS 四包与我方 `registerGroup` 逐字节对照再定修法，本轮记在案延后。
+
 ## 0.3.34
 
 - **抖音直播关注列表不刷新（issue #14 新回复）**：关注 Tab 原来在会话内永久复用缓存，进房返回或重新进入页面都不会重新拉取「正在直播的主播」。现改为关注 Tab 每次进入页面都重新联网，其它 Tab 仍沿用「换一批」才重拉的语义。
