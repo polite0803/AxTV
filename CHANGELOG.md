@@ -1,5 +1,12 @@
 # AxTV 更新日志
 
+## 0.3.36
+
+- **斗鱼弹幕迟到恢复（issue #16 P0）**：日志证实 `give_up → NO_DATA` 后 3 秒仍可能收到首条 chat，旧实现终态不可撤销且只报首次 chat，面板永久停在「未收到弹幕」。现宿主 give_up 进入 8 秒宽限窗口，窗口内收到 chat 即撤销 give_up 并恢复 CONNECTED（`chat_in_grace` / `chat_after_terminal` 诊断），窗口到期才真正上报 NO_DATA 并销毁 WebView；reload 后清首 chat 标记，新页面 chat 可再次驱动状态。
+- **虎牙 push 判据修复（issue #16 P1）**：re_register 诊断原先把 `chatCount` 写成 `push`，把「注册成功但只推非 chat 帧」误报成零 push。现记录核心层真实 push 数；`push>0 && chat==0` 时跳过无意义的 re_register、直接走 no_chat 重试预算（`skip_re_register=push_only`），诊断补 `chat` / `re_registered`。
+- **直播表情折叠（issue #16 P1）**：连续同一表情码折叠为 `[赞]×N`，抖音/虎牙/斗鱼/快手统一生效，缓解截图里整屏 `[赞][赞]…` 刷屏；图片表情渲染待 `emoji/list` 匿名可用性取证后再做。
+- **门禁 / 真机复验**：见下方执行记录；真机效果待现场验证，不写「已修复」。
+
 ## 0.3.35
 
 - **抖音直播弹幕「报错」（issue #15 第 1 步）**：网关在身份阶段直接拒绝升级（HTTP 200 空响应体），根因是匿名用户缺 ttwid 时旧实现裸连、完全不发 Cookie 头。现复刻原版引导链（`sz0.fetchLiveTtwid` → `b11.prepareDanmakuArgs` → 恒发 Cookie）：连接前由核心层 `LiveCookieBootstrap` 依次查已有 Cookie → `douyin_auth` 持久化 → `GET https://live.douyin.com` 取 `Set-Cookie`（QQBrowser UA，与 WS 同款），合并只补缺失字段、不覆盖登录身份；取到的 ttwid 回写 `douyin_auth` 供后续复用（不走 `Settings.setCookie`，避免为匿名身份创建伪账号）。新增 `ttwid` 诊断行（来源/字段名/首页计数）与 `cookie_keys=`，失败时仍按原 Cookie 尝试连接。
