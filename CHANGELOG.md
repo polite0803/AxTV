@@ -1,5 +1,13 @@
 # AxTV 更新日志
 
+## 0.3.54
+
+- **热门聚合软件备份文件识别（issue #27 第 21 条）**：现场补发的样例 `例子.json`（`backupVersion=4`、`backupScope=favorites`、房间列表在 `favorite.favoriteRooms`，条目只有 `platform / roomId / nick / title` 四个字段）实测已经能读出 5 条（`douyu / huya / bilibili / douyin / kuaishou`，房间号全部正确），但**用户名取错了**：旧取值顺序把 `title` 排在 `nick` 前面，导入后用户名会显示成直播标题（如「和平小店来啦！！」而不是「若若跑的贼快」）。
+- **昵称优先于直播标题（issue #27 第 21 条）**：`nick / nicheng` 调整到 `title` 之前，聚合条目与通用条目两条读取路径同步改；`stableId` 口径不变（抖音裸房间号，其余 `平台:房间号`）。
+- **回归测试**：新增 `LocalLibraryImportBackupTest`（3 项：备份信封解析与用户名取值、`stableId` 口径、`yy` 等无进房路由平台明确落失败项不猜）。这份样例的嵌套深度正好在当前「最多下钻两层」的边界上，用测试固化，避免后续收窄识别范围时静默失效。
+- **未做项（如实说明）**：只按这一份样例覆盖；若该软件还有其他备份形态（分平台拆文件、含分组标签、含密码字段、再深一层包装等），需要再补样例再扩展。`yy` 依旧没有进房路由，按失败项列出。
+- **门禁**：`axtv-dev.sh version`（`check-version: OK (0.3.54)`）/ `unit`（597 项，含新增 3 项，全部通过）/ `lint` / `build` / `release` 全过。真机复测仍未做——本轮 `adb devices` 无连接设备。
+
 ## 0.3.53
 
 - **批量导入页主线程卡死（issue #27 P0）**：现场 `1.2.txt` 看门狗记录到批量导入页（`douyin / library/batch-import`）三次主线程卡死，最长 35284 ms，栈顶一致指向 `MeasuredText$Builder.nBuildMeasuredText`——粘贴的大段同步包被 `BasicTextField` 逐字排版。新增可复用组件 `SafeTextBox` + `SafeTextRules`：正文超过 4000 字符后输入框不再渲染全文，只显示「已接收 N 字符 / 约 N KB + 首段摘要」，正文仍留在状态里等解析；超过 200 万字符的粘贴直接拒绝并提示改走「选择文件」。批量导入页与数据同步页的导入框统一替换，新增「清空输入」通道，避免大文本粘进框里退不出去。新增单测 `SafeTextRulesTest`（5 项）。
