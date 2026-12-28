@@ -1,5 +1,10 @@
 # AxTV 更新日志
 
+## 0.3.56
+
+- **弹幕双击切档与手势调参立即生效（issue #30）**：直播间页双击切弹幕样式、`setDanmakuTierEnabled` 四档独立开关、上下/左右手势调当前档字号/速度这三条路径都直接调 `Settings.setXxx`，此前漏通知 `DanmakuSettingsVersion`，导致本页 `remember(settings, danmakuSettingsVersion)` 的四档开关与 `rememberDanmakuConfig()` 的配置快照不重建——表现为「双击有时成功有时出错、手势改了参数却没生效」。现三条路径写回后统一通知版本号，设置页 / 直播间手势 / 订阅渲染共用同一份即时快照。
+- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.56)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 中 2 项网络环境失败（代理 7890）与上一版相同，非代码缺陷。5 个 ABI 包 `versionName='0.3.56' versionCode='82'`，`sha256sum -c SHA256SUMS-0.3.56.txt` 全部通过；真机复测未做（无连接设备）。
+
 ## 0.3.55
 
 - **设置写入日志弹窗补导出按钮（issue #27 收尾）**：此前「设置 → 关于 → 设置写入日志」弹窗只有「刷新 / 清空 / 关闭」三个按钮，而弹幕日志、冻结日志两个弹窗都有导出入口；tester 多次反馈「只有设置情况日志没有导出按钮」。本版按同构方式接入 `ExportLogChip`（`logKind=settings_audit`），支持「本机私有目录 / 系统下载目录 / 每次询问另存为」，导出内容走既有脱敏管道，不上传、不含隐私字段；同时把此前回复里「0.3.51 已有导出入口」的不准确说法更正。
