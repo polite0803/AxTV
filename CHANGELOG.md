@@ -1,5 +1,11 @@
 # AxTV 更新日志
 
+## 0.3.58
+
+- **「一步到位 / 查漏补缺」轮播队列自愈（issue #31）**：此前进房时 `liveQueue` 是一份静态快照，列表页刷新、本地收藏开播刷新都不会回流到房内，直播间下播后仍留在队列里反复轮到。本版按用户方案落地自动处置：轮播到点先回源刷新当前来源页面（直播平台分类页 / 热门页、本地收藏开播轮播、用户房间列表），当前房间连续 N 次明确判定「已关播」后——「一步到位」清空旧队列、用页面里全部已开播直播间重建队列并切到首间；「查漏补缺」仅替换该关播房间，从页面抽 1 个已开播新房间补位（可选「原关播直播间处 / 队列首位 / 队列末位」）并立即切过去，形成自动闭环。
+- **N 次可调与防误判**：设置 → 直播新增「队列自愈」「关播 N 次」「补位位置」三键，N 由用户自行输入（1..20，默认 3）；只有明确「未开播 / 房间不存在」才累计，开播或网络失败 / 未检测立即清零，避免接口抖动把整队换掉。无新开播候选 / 自愈关闭时保持旧轮播行为；`CarouselDiag` 新增 `phase=self_heal` 取证行。纯 JVM 策略 `CarouselSelfHealPolicy` + 数据源 `CarouselSelfHealSource`，新增 `CarouselSelfHealPolicyTest` / `CarouselSelfHealSourceTest` 覆盖 N 次阈值、三种补位落点、全关播无候选与三态判定。
+- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.58)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 918 项中 1 项失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`，本机代理 7890 下的网络环境问题），非代码缺陷。5 个 ABI 包 `versionName='0.3.58' versionCode='84'`，`sha256sum -c SHA256SUMS-0.3.58.txt` 全部通过；真机复测未做（无连接设备）。
+
 ## 0.3.57
 
 - **随机轮播失效修复（issue #31）**：开启「随机顺序」后，`carouselNextStep` 虽按 `shuffledOrder` 算出下一间，但紧接着的失败记忆筛选 `carouselPreferredNext` 固定按队列顺序扫描，把随机落点覆盖成顺序下一间，表现为「随机轮播失效、只能顺序轮播」。现新增 `carouselPreferredNextInOrder(order)` 沿洗牌顺序跳过已知坏房，随机与顺序两条路径分流；`CarouselDiag` 的 `start` / `step` 行补 `mode=random|sequential`，贴日志即可核对实际模式。
