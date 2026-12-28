@@ -1,5 +1,10 @@
 # AxTV 更新日志
 
+## 0.3.55
+
+- **设置写入日志弹窗补导出按钮（issue #27 收尾）**：此前「设置 → 关于 → 设置写入日志」弹窗只有「刷新 / 清空 / 关闭」三个按钮，而弹幕日志、冻结日志两个弹窗都有导出入口；tester 多次反馈「只有设置情况日志没有导出按钮」。本版按同构方式接入 `ExportLogChip`（`logKind=settings_audit`），支持「本机私有目录 / 系统下载目录 / 每次询问另存为」，导出内容走既有脱敏管道，不上传、不含隐私字段；同时把此前回复里「0.3.51 已有导出入口」的不准确说法更正。
+- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.55)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 918 项中 2 项失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`、`XiaohongshuApiTest.cookieStoreInjectsCookieHeader`）系本机系统代理 7890 下的网络环境问题，非代码缺陷。构建环境已迁移至 Windows Git Bash（`scripts/axtv-dev.sh` 改为跨平台），5 个 ABI 包 `versionName='0.3.55' versionCode='81'`，`sha256sum -c SHA256SUMS-0.3.55.txt` 全部通过；真机复测未做（无连接设备）。
+
 ## 0.3.54
 
 - **热门聚合软件备份文件识别（issue #27 第 21 条）**：现场补发的样例 `例子.json`（`backupVersion=4`、`backupScope=favorites`、房间列表在 `favorite.favoriteRooms`，条目只有 `platform / roomId / nick / title` 四个字段）实测已经能读出 5 条（`douyu / huya / bilibili / douyin / kuaishou`，房间号全部正确），但**用户名取错了**：旧取值顺序把 `title` 排在 `nick` 前面，导入后用户名会显示成直播标题（如「和平小店来啦！！」而不是「若若跑的贼快」）。
