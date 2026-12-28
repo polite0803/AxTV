@@ -3,7 +3,8 @@
 ## 0.3.56
 
 - **弹幕双击切档与手势调参立即生效（issue #30）**：直播间页双击切弹幕样式、`setDanmakuTierEnabled` 四档独立开关、上下/左右手势调当前档字号/速度这三条路径都直接调 `Settings.setXxx`，此前漏通知 `DanmakuSettingsVersion`，导致本页 `remember(settings, danmakuSettingsVersion)` 的四档开关与 `rememberDanmakuConfig()` 的配置快照不重建——表现为「双击有时成功有时出错、手势改了参数却没生效」。现三条路径写回后统一通知版本号，设置页 / 直播间手势 / 订阅渲染共用同一份即时快照。
-- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.56)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 中 2 项网络环境失败（代理 7890）与上一版相同，非代码缺陷。5 个 ABI 包 `versionName='0.3.56' versionCode='82'`，`sha256sum -c SHA256SUMS-0.3.56.txt` 全部通过；真机复测未做（无连接设备）。
+- **在线更新「安装管理器」无法激活（issue #30）**：0.3.47 以「反编译残留、应用从无安装 APK 功能」为由删掉了 `REQUEST_INSTALL_PACKAGES`，但在线更新正是下载 APK 后交给系统安装器；缺该权限后系统设置里不显示本应用的「安装未知应用」开关，`ACTION_VIEW` 在部分 TV ROM 上被直接拦截。本版恢复权限声明（仍需用户逐次确认，不等同静默安装），更新弹窗在点「下载并安装」前检测 `canRequestPackageInstalls()`，未授权时给出「打开安装管理器」按钮直达 `ACTION_MANAGE_UNKNOWN_APP_SOURCES`，授权后回来重试，不再白下载一遍。
+- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.56)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 中 2 项网络环境失败（代理 7890）与上一版相同，非代码缺陷。5 个 ABI 包 `versionName='0.3.56' versionCode='82'`，`sha256sum -c SHA256SUMS-0.3.56.txt` 全部通过，`aapt2` 已核实包内含 `REQUEST_INSTALL_PACKAGES`；真机复测未做（无连接设备）。
 
 ## 0.3.55
 
