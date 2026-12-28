@@ -1,5 +1,14 @@
 # AxTV 更新日志
 
+## 0.3.59
+
+- **观看偏好（本地离线画像与设置建议）**：设置 → 播放新增「观看偏好」入口。播放会话在首帧后累计最大播放位置，切条 / 离开时落一条观看事件（平台 / 作者 / 观看时长 / 是否完播 / 时段）；直播间进房计时，离房 / 换房落一条直播事件（停留不足 1 秒不记）。事件只存本机、不联网，环形保留最近 500 条，受「本地功能」与「本地观看历史」开关管辖。
+- **偏好画像引擎**：核心层新增纯 Java `refactor/profile` 模块（`WatchEvent` / `PreferenceProfile` / `PreferenceProfileBuilder` / `SuggestionContext` / `WatchSuggestion` / `SuggestionEngine`），按 14 天半衰期加权聚合平台份额、直播占比、点播完播率、Top 作者（最多 5 个）、常看时段与看过的不同视频数；坏数据跳过，不足 8 次观看不出建议。
+- **三条可采纳建议（只建议、不自动改设置）**：① 直播会话 ≥ 5 且直播加权占比 ≥ 50%，建议默认首页改为「直播」；② 直播会话 ≥ 5、直播占比 ≥ 40%、收藏 ≥ 2 个直播间且轮播未开，建议开启直播间轮播（同步写用户确认标记）；③ 看过的不同视频数达到当前历史容量且还有更大档位，建议调大历史记录容量。每条展示原因与「当前值 → 建议值」，采纳需按键确认并经设置页同一写入路径（审计来源 ui），可单条忽略或一键清空偏好数据（不动任何设置项）。
+- **设置规格与测试覆盖**：`SettingsPageSpec` 主页面 119 → 120 项，新增 `watch_profile` 动作按钮（播放分组）；更新 `SettingsPageSpecTest` / `SettingsLayoutOrderTest` / `SettingsKeyMappingTest` 计数；新增核心层 `PreferenceProfileBuilderTest` / `SuggestionEngineTest`（15 项）与 Android `WatchEventStoreTest`（7 项）/ `WatchProfileManagerTest`（8 项）。
+- **门禁与验收**：`axtv-dev.sh version`（`check-version: OK (0.3.59)`）/ `unit` / `lint` / `build` / `release` 全过；`test` 933 项中 1 项失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`，本机网络环境问题），非代码缺陷。5 个 ABI 包 `versionName='0.3.59' versionCode='85'`，`sha256sum -c SHA256SUMS-0.3.59.txt` 全部通过；真机复测未做（无连接设备）。
+
+
 ## 0.3.58
 
 - **「一步到位 / 查漏补缺」轮播队列自愈（issue #31）**：此前进房时 `liveQueue` 是一份静态快照，列表页刷新、本地收藏开播刷新都不会回流到房内，直播间下播后仍留在队列里反复轮到。本版按用户方案落地自动处置：轮播到点先回源刷新当前来源页面（直播平台分类页 / 热门页、本地收藏开播轮播、用户房间列表），当前房间连续 N 次明确判定「已关播」后——「一步到位」清空旧队列、用页面里全部已开播直播间重建队列并切到首间；「查漏补缺」仅替换该关播房间，从页面抽 1 个已开播新房间补位（可选「原关播直播间处 / 队列首位 / 队列末位」）并立即切过去，形成自动闭环。
