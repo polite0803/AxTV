@@ -1,73 +1,70 @@
 # AxTV 开发环境约定（Agent 必读）
 
-## 唯一真相
+## 唯一真相：本机工作区
 
-项目源码只存在于 WSL 原生 ext4 路径 `/home/polit/projects/AxTV`。
-`Z:/AxTV` 是同一份文件的 SMB 只读镜像（WSL 内 `smbd` 的 `[projects] path = /home/polit/projects`）；
-`\\wsl$\Ubuntu-24.04\home\polit\projects\AxTV` 是 9P 视图。三者不是副本，但后两者每个文件操作
-都要跨 VM 边界：读 100 个不同 java 文件 SMB 213ms / 9P 240ms，ext4 读 314 个只要 7ms。
+项目源码就是当前工作目录 `D:\OneManager\AxTV`（Git Bash 路径 `/d/OneManager/AxTV`），**直接在本机读写、构建、测试**。
+所有操作直接在本机完成，不使用远程连接。
 
-## 硬性规则
+> `android/` 与 `refactor/` 在本仓库 `.gitignore` 中（仓库对外只发布安装包与文档），
+> 所以 `git status` 默认看不到源码改动，这是正常的。
 
-1. 项目内所有文件读写、搜索、重构、构建、测试、adb 一律经 SSH 批量会话完成：
+## 环境
 
-       ssh wsl 'bash -s' <<'EOF'
-       ... 多个文件的读、写、校验一次做完 ...
-       EOF
+- **JDK 17**：与 CI 一致；`JAVA_HOME` 或脚本自动探测到的 JDK 必须实际生效 17。
+- **Android SDK**：`C:\Users\polit\AppData\Local\Android\Sdk`（`ANDROID_HOME` / `ANDROID_SDK_ROOT`）；
+  `android/local.properties` 的 `sdk.dir` 指向本机 SDK。
+- **adb**：SDK `platform-tools/adb.exe`。
 
-   禁止逐条 ssh（每次建连约 342ms）。编辑用远程 `python3` 精确替换 + 读回比对 / sha256 校验。
-2. 禁止在 Windows 侧对 `Z:` 执行 gradlew、adb、批量编辑、全库搜索；两端共用 `build/` 与
-   `.gradle/` 会触发 `java.nio.file.NotDirectoryException`。
-3. 统一入口：`/home/polit/projects/AxTV/scripts/axtv-dev.sh`（`--help` 看全部）。
+## 统一入口
 
-       ssh wsl 'bash /home/polit/projects/AxTV/scripts/axtv-dev.sh <cmd>'
+`scripts/axtv-dev.sh`（Git Bash 执行，自动定位项目根并钉死 JDK 17 / SDK）：
 
-   子命令：`env / test / unit / lint / build / release / clean / adb / connect <IP> / logcat / sh / version`。
-   `sh '<批量命令>'` 供 Agent 在单次会话内做多文件读写与校验。
-4. 环境由脚本钉死：JDK 17（`/usr/lib/jvm/java-17-openjdk-amd64`，与 CI 一致）、
-   `ANDROID_HOME=ANDROID_SDK_ROOT=/home/polit/android-sdk`、PATH 含 platform-tools。
-   `android/local.properties` 的 `sdk.dir` 已是 WSL 路径，禁止改成 Windows 路径。
-5. git 按用户级 2026-11-10 规范正常使用：只读查看与常规提交照常；reset --hard / force push / rebase / stash / --no-verify 等破坏性操作须先列风险并确认。旧版「禁止任何 git 命令」已作废。
+    bash scripts/axtv-dev.sh <cmd>
 
-6. **禁止把项目复制到 C:/D: 盘做「本地磁盘副本」再编译**：`Z:` 与 WSL 是同一份文件，
-   副本改动不回流；`sdk.dir`、`gradlew`、CI 全是 Linux 形态，Windows 侧也跑不起来。
-   `README.md` / `docs/PLAN-*` 里「复制到本地盘避开 aapt2 超时」是历史做法，已废弃。
-   构建一律 `ssh wsl 'bash /home/polit/projects/AxTV/scripts/axtv-dev.sh build'`，IDE 只做编辑。
+子命令：`env / test / unit / lint / build / release / clean / adb / connect <IP> / logcat / sh / version`。
+`sh '<批量命令>'` 供 Agent 在单次会话内做多文件读写与校验。
 
-## IDE 打开方式（CodeBuddy remote / WorkBuddy 锚点 / Qoder 例外见末尾）
+- `test`：核心层 JUnit 5（`refactor :tests:test`）。已知基线有 1 项受网络环境影响的失败
+  `PanelSelfCheckTest.httpProbeReportsReachableForAListeningSe...`，判断是否回归时以其余用例为准。
+- `unit`：Android 单元测试（`:app:testDebugUnitTest`）。
+- `lint`：Android Lint（`:app:lintDebug`，`abortOnError = true`）。
+- `build` / `release`：debug / release APK。
 
-**对 CodeBuddy / VS Code 系是必须，不是可选**：凡要编辑、索引、跑语言服务或编译，IDE 一律以 WSL remote 工作区打开
-`/home/polit/projects/AxTV`，让 IDE server、LSP、终端、文件 I/O 全落在 ext4 内。
-用 `Z:/AxTV` 或 `\\wsl$\...` 打开，语言服务会持续跨 SMB/9P 读文件，编译故障与卡顿不会消失。
+也可以直接进子目录跑 Gradle（Git Bash 下用 `./gradlew.bat`）：
 
-本机 **CodeBuddy CN 已具备，无需安装**：`remoteAuthority = codebuddy-wsl+ubuntu-24.04`，
-WSL 侧有 `/home/polit/.codebuddy-server-cn/`，用户数据里三个项目都留有 remote 工作区记录。
+    cd refactor && ./gradlew.bat :tests:test --offline
+    cd android  && ./gradlew.bat :app:testDebugUnitTest --offline
 
-    "C:\Users\polit\AppData\Local\Programs\CodeBuddy CN\bin\buddycn.cmd" --remote codebuddy-wsl+ubuntu-24.04 /home/polit/projects/AxTV
+## 规则
 
-或在命令面板选「WSL 连接 / Remote-WSL: New Window」再打开该目录。
-**唯一判据**：IDE 内置终端 `pwd` = `/home/polit/projects/AxTV`、`uname -s` = `Linux`；
-若 `pwd` 是 `Z:\...` / `C:\...` 或 `uname` 显示 MINGW，仍是本地视图，必须重开。
-
-WorkBuddy 个人版 5.9.3 没有 remote 工作区能力，也不需要：它只做上下文锚点，读写由 Agent
-走规则 1 的 SSH 批量会话（命令在 Linux 侧执行、文件 I/O 留在 ext4、0 次文件 RPC）。
-企业版 4.9.9+ 的 `Remote SSH native` 是逐文件 SFTP/exec channel 转发，反而不如批量 SSH。
-
-**Qoder CN 例外（2026-11-11）**：Qoder 的 SSH 工作区不支持 BYOK 第三方模型，因此 Qoder
-以**本地工作区 `Z:/AxTV`** 打开（模型层留本地），由 `.qoder/rules/00-execution-ssh.md`
-（`alwaysApply: true`）强制所有构建 / 测试 / adb / git 经 `ssh -o BatchMode=yes wsl ...`
-落到 ext4。**这不是放宽规则**：上面规则 1 / 2 / 6 完全不变，编译绝不在 SMB 上跑。
-此时 IDE 终端 `pwd` 是 `Z:\...` 属正常，**不要**用上面的判据要求重开为 remote 工作区。
+1. 文件读写、搜索、重构、构建、测试、adb 一律在本机完成，不走远程。
+2. 新增/修改设置项时同步更新相关覆盖性测试计数（如 `SettingsPageSpecTest`、
+   `SettingsLayoutOrderTest`、`SettingsKeyMappingTest`）。
+3. 新增功能前后端都要有离线单测，默认关 / 零影响、可回退；UI 面向遥控器焦点操作。
+4. git 正常使用：只读查看与常规提交照常；`reset --hard` / `push --force` / `rebase` /
+   `stash` / `--no-verify` 等破坏性操作须先列风险并确认。
+5. 所有输出使用简体中文；先给结论，再给步骤或理由。
+6. **项目文档必须处于 Obsidian 知识库中**（见下方「Obsidian 知识库（项目文档唯一归属）」）。
 
 <!-- obsidian-kb:start -->
-## Obsidian 知识库引用
+## Obsidian 知识库（项目文档唯一归属）
 
-本仓库的项目文档镜像在 Obsidian vault 里，通过 **Obsidian MCP 连接器**（`seekstone`，
-配置名 `obsidian`）访问，不需要 Obsidian 应用在运行。若当前会话没有加载该连接器，
-下面的路径只在 vault 内部有意义 —— 按本文件其余条款工作即可。
+项目文档（`AGENTS.md`、`README.md`、`CHANGELOG.md`、`NOTICE.md`、`docs/**/*.md`）**必须同步存在于
+Obsidian vault 的 `02 项目/项目工作区/AxTV-5b7e13d9/`**（本机路径
+`E:\Agent\智能体\02 项目\项目工作区\AxTV-5b7e13d9\`）。只改仓库文档、不同步 vault ＝ 文档工作未完成。
 
-- [[02 项目/项目工作区/AxTV-5b7e13d9/00 AGENTS]]
-- [[02 项目/项目工作区/AxTV-5b7e13d9/01 Docs]]
-- [[00 索引/项目工作区]]
+- 访问方式：Obsidian MCP 连接器（配置名 `obsidian`，vault `E:\Agent\智能体`）；连接器未加载时，
+  直接读写上述 vault 文件系统路径，效果等价。
+- 同步规则：
+  1. 仓库文档是正文来源，vault 镜像保留原有 frontmatter / `obsidian-kb-related` / `obsidian-kb-nav` 块，
+     只替换正文；
+  2. 新增文档要在 vault 建对应笔记（frontmatter + 正文），并挂进 `01 Docs.md`、`_导航/docs.md`（或
+     `_导航/docs_probe.md`）与对应「文档主题 · …」MOC；
+  3. vault 的导航 / MOC 结构由 vault 维护，不要反向用 vault 覆盖仓库正文；
+  4. 改完文档后运行 `node scripts/vault-sync.js --check` 确认仓库与 vault 镜像一致。
+- 索引入口：
+  - [[02 项目/项目工作区/AxTV-5b7e13d9/00 AGENTS]]
+  - [[02 项目/项目工作区/AxTV-5b7e13d9/01 Docs]]
+  - [[00 索引/项目工作区]]
 
 <!-- obsidian-kb:end -->
