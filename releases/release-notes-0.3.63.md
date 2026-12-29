@@ -8,4 +8,4 @@
 - 新增 `ScheduledOpenScreenLogicTest` 2 项锁定按键放行规则，该类共 7 项。
 - 版本号 `0.3.62 → 0.3.63`，`versionCode 88 → 89`。
 
-门禁：`version`（OK 0.3.63）/ `unit` / `lint` / `build` / `release` 全过；`test` 937 项中 1 项已知网络环境基线失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`）。真机（极米 TV / Android 9）实测：中键进入目标选择、添加定时成功，`dumpsys alarm` 可见 `SCHEDULED_OPEN_ALARM` 的 RTC_WAKEUP 精确闹钟；息屏到点唤醒结果待设备恢复联网后补录。
+门禁：`version`（OK 0.3.63）/ `unit` / `lint` / `build` / `release` 全过；`test` 937 项中 1 项已知网络环境基线失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`）。真机（极米 TV / Android 9 / armeabi-v7a）实测：遥控器中键可完成「添加定时 → 选目标 → 设时间 → 确认添加」全流程；焦点落在「日期」且焦点环可见；`dumpsys alarm` 可见 `SCHEDULED_OPEN_ALARM` 的 RTC_WAKEUP 精确闹钟；退桌面后到点（14:15:00）准点投递高优先级通知并 3 秒内拉起 App 进入目标直播间；进程被 force-stop 后由冷启动兜底补触发过期条目。电视 STR 待机下 RTC 唤醒由固件决定，恢复运行后立即补触发。

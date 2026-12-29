@@ -6,7 +6,7 @@
 - **添加 / 编辑态四个步进格可聚焦**：日期 / 时 / 分 / 重复 原来没有 focusable，页面里只有「确认添加 / 取消」能获得焦点——进页时 `dateRequester.requestFocus()` 直接失败，焦点落到顶栏或确认按钮，改值只能靠隐藏的 stage 计数，焦点环看不到、用户不知道自己在改哪一项。现四个格子都 `focusable()`，进页焦点正确落在「日期」，↑↓ 逐项移动（带焦点环）、←→ 改值，中键在「确认添加」上直接添加。
 - **进页焦点请求改等两帧**：目标选择（LazyColumn 候选行）与添加态（AddModeBody）在单帧时还没完成组合，`requestFocus` 会落空；现各等两帧再请求。
 - **单测**：`ScheduledOpenScreenLogicTest` 新增 2 项锁定 KeyUp 闸门（未消费的 KeyDown 对应 KeyUp 必须放行、不同键码互不影响），该类共 7 项。
-- **门禁与验收**：`axtv-dev.sh` 的 version / unit / lint / build / release 全过；`test` 937 项中 1 项已知网络环境基线失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`），非代码缺陷。真机（极米 TV / Android 9 / armeabi-v7a）装 0.3.63 实测：中键进入目标选择、添加定时成功，`dumpsys alarm` 可见 `SCHEDULED_OPEN_ALARM` 的 RTC_WAKEUP 精确闹钟（当天 13:49:00，`flags=0x5` 即 allow-while-idle）；息屏到点唤醒验收进行中（息屏后该机 WiFi 关闭、adb 掉线，待设备恢复后补录）。
+- **门禁与验收**：`axtv-dev.sh` 的 version / unit / lint / build / release 全过；`test` 937 项中 1 项已知网络环境基线失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`），非代码缺陷。真机（极米 TV / Android 9 / armeabi-v7a，装 0.3.63）实测：① 遥控器中键可打开「添加定时」、目标选择、确认添加（0.3.62 上完全无响应）；② 进「添加定时」页焦点落在「日期」并显示焦点环，↑↓ 换控件、←→ 改值，中键添加成功；③ `dumpsys alarm` 可见 `SCHEDULED_OPEN_ALARM`（`type=0` RTC_WAKEUP、`flags=0x5` allow-while-idle、`when` 精确到目标整分）；④ 退桌面（HOME）后到点：14:15:00 的定时于 14:15:00.017 投递高优先级通知、14:15:03 拉起 `MainActivity` 进入目标直播间（events 日志）；⑤ 进程被 `force-stop` 后（系统会连同该包闹钟一起清除），冷启动 App 时前台兜底立即补触发过期单次条目并移除，清单回到 0 条。电视待机（STR）下 RTC 唤醒时机由固件决定：13:49 的闹钟在 13:59:45 设备恢复运行后立即投递并拉起 App，属待机固件行为，非 App 缺陷。
 
 ## 0.3.62
 
