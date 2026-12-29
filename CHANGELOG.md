@@ -1,5 +1,13 @@
 # AxTV 更新日志
 
+## 0.3.63
+
+- **定时打开页遥控器确认键失效修复（issue #32 真机暴露）**：页面取键的 `onPreviewKeyEvent` 以前对所有 KeyUp 一律返回 true——Compose 的按钮要等自己的 KeyUp 才触发 onClick，结果「添加定时 / 确认添加 / 取消 / 顶栏按钮」用遥控器确认键全部没反应（真机验证时只能碰屏）。现改为 `ScheduledKeyGate`：只吞「本页 KeyDown 已消费」的键的 KeyUp（配对即失效），其余放行给按钮；既保留 issue #28 防焦点被系统搜索抢走的目的，也恢复中键点击。
+- **添加 / 编辑态四个步进格可聚焦**：日期 / 时 / 分 / 重复 原来没有 focusable，页面里只有「确认添加 / 取消」能获得焦点——进页时 `dateRequester.requestFocus()` 直接失败，焦点落到顶栏或确认按钮，改值只能靠隐藏的 stage 计数，焦点环看不到、用户不知道自己在改哪一项。现四个格子都 `focusable()`，进页焦点正确落在「日期」，↑↓ 逐项移动（带焦点环）、←→ 改值，中键在「确认添加」上直接添加。
+- **进页焦点请求改等两帧**：目标选择（LazyColumn 候选行）与添加态（AddModeBody）在单帧时还没完成组合，`requestFocus` 会落空；现各等两帧再请求。
+- **单测**：`ScheduledOpenScreenLogicTest` 新增 2 项锁定 KeyUp 闸门（未消费的 KeyDown 对应 KeyUp 必须放行、不同键码互不影响），该类共 7 项。
+- **门禁与验收**：`axtv-dev.sh` 的 version / unit / lint / build / release 全过；`test` 937 项中 1 项已知网络环境基线失败（`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer`），非代码缺陷。真机（极米 TV / Android 9 / armeabi-v7a）装 0.3.63 实测：中键进入目标选择、添加定时成功，`dumpsys alarm` 可见 `SCHEDULED_OPEN_ALARM` 的 RTC_WAKEUP 精确闹钟（当天 13:49:00，`flags=0x5` 即 allow-while-idle）；息屏到点唤醒验收进行中（息屏后该机 WiFi 关闭、adb 掉线，待设备恢复后补录）。
+
 ## 0.3.62
 
 - **定时打开改用系统闹钟（issue #32）**：旧实现只有前台服务 30 秒 Handler 轮询 + 应用前台轮询，设备息屏待机（Doze）、OEM 省电清理或进程被系统回收后轮询停摆，到点不触发——现场「定时打开没办法使用」的根因。本版新增 `ScheduledOpenAlarm`：按清单里下一个到期点用 `AlarmManager.setExactAndAllowWhileIdle`（RTC_WAKEUP，休眠中也能唤醒进程）排闹钟，由新增 `ScheduledOpenAlarmReceiver` 接收；进程被杀、服务被清后闹钟仍在，到点拉起进程触发并自动重排下一次。清单清空 / 总开关关闭时取消闹钟。
