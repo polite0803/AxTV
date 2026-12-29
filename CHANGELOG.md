@@ -1,5 +1,13 @@
 # AxTV 更新日志
 
+## 0.3.62
+
+- **定时打开改用系统闹钟（issue #32）**：旧实现只有前台服务 30 秒 Handler 轮询 + 应用前台轮询，设备息屏待机（Doze）、OEM 省电清理或进程被系统回收后轮询停摆，到点不触发——现场「定时打开没办法使用」的根因。本版新增 `ScheduledOpenAlarm`：按清单里下一个到期点用 `AlarmManager.setExactAndAllowWhileIdle`（RTC_WAKEUP，休眠中也能唤醒进程）排闹钟，由新增 `ScheduledOpenAlarmReceiver` 接收；进程被杀、服务被清后闹钟仍在，到点拉起进程触发并自动重排下一次。清单清空 / 总开关关闭时取消闹钟。
+- **到点提醒不再静默**：旧实现的全屏 Intent 通知发在 `IMPORTANCE_LOW` 渠道上，系统不会弹横幅 / 全屏，后台时用户看不到任何提示；现新增 `IMPORTANCE_HIGH` 提醒渠道 `axtv_scheduled_alarm_v2`，统一由 `ScheduledOpenTrigger` 发高优先级全屏通知并尝试直接打开。清单声明补 `SCHEDULE_EXACT_ALARM`（Android 12+ 精确定时，未授予时自动退回非精确闹钟 `setAndAllowWhileIdle`，不抛异常）与 `USE_FULL_SCREEN_INTENT`（Android 14+ 全屏提醒）；`MainActivity` 在 Android 13+ 启动时请求 `POST_NOTIFICATIONS`。
+- **服务退为快速通道**：`ScheduledOpenService` 保留常驻通知与 30 秒兜底轮询，但去掉常驻 `PARTIAL_WAKE_LOCK`（省电）；开机 / 更新自愈（`ScheduledOpenBootReceiver`）、应用启动（`MyApplication`）与前台轮询触发后都同步重排闹钟。定时打开页在精确定时权限未开启时给出提示与解决路径。
+- **测试**：新增 `ScheduledOpenAlarmTest`（5 项：空清单 / 未来取最早 / 已到期立即 / 恰好等于 now / 只剩未来项）。真机到点唤醒与全屏提醒随真机验收（息屏 / 杀进程 / 重启后）。
+- **门禁与验收**：axtv-dev.sh version（check-version: OK (0.3.62)）/ unit / lint / build / release 全过；test 937 项中 1 项失败（PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer，已知网络环境基线；首次跑另有一项小红书实时接口波动失败，复跑通过），非代码缺陷。5 个 ABI 包 versionName=0.3.62 versionCode=88，aapt2 已核实包内含 SCHEDULE_EXACT_ALARM / USE_FULL_SCREEN_INTENT 与 ScheduledOpenAlarmReceiver；sha256sum -c SHA256SUMS-0.3.62.txt 全部通过；真机复测未做（无连接设备）。
+
 ## 0.3.61
 
 - **直播间上下键切台失效修复（issue #32）**：信息层可见时，旧逻辑把所有方向键（↑/↓/←/→）都交给焦点系统导航按钮，用户在播放中按 ↑/↓ 只会移动焦点、永远切不了直播间。现 ↑/↓ 一律用于换台（队列 >1 时切上一间/下一间），只有 ←/→ 与确认键交给焦点系统导航按钮；新增单测锁定「信息层可见时上下键不放行焦点系统」。
