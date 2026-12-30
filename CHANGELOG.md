@@ -1,5 +1,16 @@
 # AxTV 更新日志
 
+## 0.3.83
+
+- **直播间提示语开关与倒计时（issue #36 反馈）**：对标「直播间信息」浮层，提示语现在可配置。
+  - 设置 → 直播新增「提示语总开关」（默认开）、「提示语模式」（倒计时 / 常显）、「提示语倒计时」（3..30 秒，默认 6）。
+  - 分类开关：操作提示 / 轮播提示 / 扩容提示 / 失败提示（默认全开），关掉对应类别后不再上屏。
+  - 顶部换台提示与底部手势提示统一按 [LiveNoticePolicy](android/app/src/main/java/com/github/axtv/dv/ui/live/LiveNoticePolicy.kt) 判定；常显模式不自动收起。
+- **B 站风控误判细分（issue #36 反馈）**：此前 HTTP 403 一律算风控，播放地址过期 / CDN 防盗链也被误报「触发风控」。
+  - `BiliPlayFailure.classify(phase, t)` 按阶段区分：playurl 阶段的 HTTP 403 → 「播放地址已过期」（非终态，自动清除缓存重取一次）；-352 / -412 / -403 业务码与 view 阶段 403 仍按风控处理。
+  - 播放页错误卡片与列表失败提示都按阶段分类；诊断记录 `play_retry`。
+- **单测**：`LiveNoticePolicyTest` 新增 4 项、`SettingsDualScreenTest` 新增 1 项、`BiliPlayFailureTest` 新增 1 项。
+
 ## 0.3.82
 
 - **兜底扩容与「轮播队列自愈」解耦（issue #36 反馈）**：此前扩容逻辑只在自愈回源时被读取，而自愈默认关闭——只开扩容等于完全不生效、也没有提示。
