@@ -1,5 +1,11 @@
 # AxTV 更新日志
 
+## 0.3.87
+
+- **B 站风控细分（issue #36 反馈）**：`-352` 与 `-412` 不再笼统叫「触发风控」——`-352` 提示「请求被拦截，稍后重试；反复出现可登录 B 站后再试」，`-412` 提示「请求过于频繁/预检失败，稍等几分钟再试，不要连续刷新」；核心层 `BiliPlayFailure` 新增 `RISK_CONTROLLED_352` / `RISK_CONTROLLED_412`，播放页与列表/详情页文案同步，仍为终态失败、不误触自动连跳；`playurl` 阶段 403 归「播放地址已过期」的既有细分不变。
+- **核心层测试夹具修复**：`PanelSelfCheckTest.httpProbeReportsReachableForAListeningServer` 此前在 Windows 上偶发 `SocketException：你的主机中的软件中止了一个已建立的连接`——测试自建 HTTP 服务端未读请求即关闭连接触发 TCP RST；改为读完请求头再回 200、半关闭输出并等客户端读完。核心层 960 项恢复全绿，不再有长期基线失败。
+- 新增/更新 `BiliPlayFailureTest`、`BiliRequestErrorTextTest` 断言；无新增设置项（计数不变）。
+
 ## 0.3.86
 
 - **本地收藏开播状态刷新提速（issue #36）**：刷新并发 3→10、单条超时 20s→8s、单批上限 40→120；手动刷新按批连续刷完整个列表（不再停在 40/40），自动刷新仍按间隔节流。
