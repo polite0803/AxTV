@@ -1,5 +1,14 @@
 # AxTV 更新日志
 
+## 0.3.85
+
+- **轮播本轮去重（issue #36 重复率反馈）**：此前轮播只按队列顺序 / 洗牌顺序推进，没有「本轮已播」记忆；`1.1.txt` 中 25 次进房只有 13 间不同房（≈48% 重复）。
+  - 新增 [CarouselRepeatPolicy](android/app/src/main/java/com/github/axtv/dv/ui/live/CarouselRepeatPolicy.kt)：一圈内优先挑未播且未记经常性失败的房间，播完一圈再开新圈；顺序 / 随机两种模式均生效。
+  - 本轮已播集合由导航层持有，换房 `replaceTop` 后带回，离开直播板块即清。
+  - 副画面轮播同样做本轮去重（`LiveDualPolicy.advanceWithoutRepeat`），避免半屏 / 宫格 1 秒间隔反复出同几间。
+- **队列条目元数据补全（issue #36「队列内容很多不能显示出来」）**：新增 [LiveQueueMetaResolver](android/app/src/main/java/com/github/axtv/dv/ui/live/LiveQueueMetaResolver.kt)，按「本地收藏 → 观看历史 → 页面缓存 → 当前房间」合并补全标题 / 主播 / 封面 / 平台；没有标题时也显示房间号与平台，不再只剩裸号。
+- **单测**：`CarouselRepeatPolicyTest` 6 项、`LiveDualPolicyTest` 1 项、`LiveQueueMetaResolverTest` 3 项。
+
 ## 0.3.84
 
 - **控件专项：修复扩容面板按键穿透（issue #36 反馈）**：`dispatchLiveKey` 原先只拦 `dualPanelOpen`，漏了 `extendOpen`——扩容面板打开时方向键 / 确认键仍在画面层换台与切换适应铺满，导致面板翻不到行、按不到「设为兜底」。现在所有覆盖面板统一让出按键。
